@@ -303,7 +303,9 @@ package: $(VENV_STAMP) $(PACKAGER) ## Create .c4z driver packages
 		host="build/$$build/drivers/kohler_generators"; \
 		[ -d "$$host" ] || { echo "embedded_drivers names kohler_generators, which $$build has no driver folder for"; exit 1; }; \
 		mkdir -p "$$host/c4z"; \
-		cp "dist/$$build/c4z/kohler_generator.c4z" "$$host/c4z/" || exit 1; \
+		[ -d "build/$$build/drivers/kohler_generator" ] || { echo "embedded_drivers names kohler_generator, which $$build has no driver folder for"; exit 1; }; \
+		archive=$$($(VENV_PY) tools/package.py c4z-filename "build/$$build/drivers/kohler_generator/driver.c4zproj") || exit 1; \
+		cp "dist/$$build/c4z/$$archive" "$$host/c4z/" || exit 1; \
 		sed 's#<Items>#<Items><Item type="dir" c4zDir="c4z" name="c4z" recurse="true" exclude="false"/>#' \
 			"$$host/driver.c4zproj" > "$$host/driver.embed.c4zproj"; \
 		grep -q 'c4zDir="c4z"' "$$host/driver.embed.c4zproj" || { echo "$$host/driver.c4zproj has no <Items> to add c4z/ to"; exit 1; }; \
