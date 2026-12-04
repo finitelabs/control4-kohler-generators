@@ -1,4 +1,4 @@
-<!-- Copyright 2026 Finite Labs, LLC. All rights reserved. -->
+<!-- Copyright 2026 Finite Labs, LLC. Licensed under the GNU AGPL-3.0. -->
 
 <img alt="Kohler Generators" src="./images/header.png" width="500"/>
 
@@ -318,6 +318,15 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 ### Removed
 - Removed
 -->
+
+## Unreleased
+
+### Fixed
+
+- Fixed the Prerelease Update Channel installing an older release when a newer
+  beta was out.
+- Fixed Update Drivers going back to an older release after Update Channel was
+  set to Production.
 
 ## v20261127 - 2026-11-27
 

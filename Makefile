@@ -306,6 +306,7 @@ docs-pdf: $(VENV_STAMP)
 # so both subfolders are created up front. preprocess.py writes
 # build/<build>/.encrypted for a DriverCentral build or one it substituted a secret into.
 # A host in embedded_drivers is packaged after the rest, with the .c4z of each driver it names in its c4z/ folder.
+# Each oss package carries LICENSE, which preprocess.py lists in its build copy of driver.c4zproj.
 package: $(VENV_STAMP) $(PACKAGER) ## Create .c4z driver packages
 	@for build in $(DISTRIBUTIONS); do \
 		mkdir -p "dist/$$build/c4z" "dist/$$build/source"; \
@@ -335,6 +336,7 @@ package: $(VENV_STAMP) $(PACKAGER) ## Create .c4z driver packages
 			echo "$$build: encrypted; removed the plain-text dist/$$build/source"; \
 		fi; \
 		$(VENV_PY) tools/package.py check-encrypted "$$build" || exit 1; \
+		$(VENV_PY) tools/package.py check-license "$$build" || exit 1; \
 	done
 
 .PHONY: zip
