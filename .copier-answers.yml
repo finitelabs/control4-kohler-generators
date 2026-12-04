@@ -1,8 +1,11 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.10.0
+_commit: v0.10.5
 _src_path: git@github.com:finitelabs/control4-driver-template.git
 cloud_diagnostics: true
 dc_pid: 0
+distributions:
+- oss
+- drivercentral
 embedded_drivers: kohler_generators:kohler_generator
 extra_build_secrets: KOHLER_CLIENT_ID KOHLER_CLIENT_SECRET KOHLER_API_KEY
 extra_required_checks: mock-kohler
