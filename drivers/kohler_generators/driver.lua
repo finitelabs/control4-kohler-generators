@@ -940,13 +940,13 @@ function OnDriverLateInit()
 
   gInitialized = true
   --#ifdef DRIVERCENTRAL
-  drivercentral:startGate(function(isLicensed)
+  drivercentral:startGate(diagnostics:wrap(function(isLicensed)
     if isLicensed then
       Account.login()
     else
       stopAccount()
     end
-  end)
+  end, "LicenseGate"))
   if not licensed() then
     return
   end
