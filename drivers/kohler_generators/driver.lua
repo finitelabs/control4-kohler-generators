@@ -274,7 +274,6 @@ local function addGenerators(auto)
     C4:UpdateProperty("Driver Status", "Sign in before adding generators")
     return false
   end
-  -- A generator no longer on the account has its companion renamed, so the integrator can find and delete it.
   local gone = {}
   for key, binding in pairs(bindings:getDynamicBindings(NS)) do
     gone[binding.bindingId] = gState.generators[key] == nil
@@ -893,7 +892,6 @@ function OnDriverLateInit()
     return
   end
   embedded:install()
-  -- The generators an earlier version gave a companion start the record, so the update adds nothing for them.
   local known = {}
   for key in pairs(persist:get(ADDED_PERSIST_KEY, {}) or {}) do
     known[#known + 1] = key
