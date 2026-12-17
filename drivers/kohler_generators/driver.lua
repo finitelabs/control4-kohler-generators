@@ -22,6 +22,7 @@ local deferred = require("deferred")
 local log = require("lib.logging")
 local bindings = require("lib.bindings")
 local companions = require("lib.companions")
+local embedded = require("lib.embedded")
 local persist = require("lib.persist")
 local values = require("lib.values")
 local updateSettings = require("lib.update-settings")
@@ -914,7 +915,12 @@ function OnDriverLateInit()
   if not CheckMinimumVersion("Driver Status") then
     return
   end
-  InstallDrivers({ { name = COMPANION_DRIVER } })
+  embedded:install()
+  local known = {}
+  for key in pairs(persist:get(ADDED_PERSIST_KEY, {}) or {}) do
+    known[#known + 1] = key
+  end
+  companions:begin(known)
 
   -- The router runs each handler in its own xpcall and reports its error, so the rest still run.
   for p, _ in pairs(Properties) do
