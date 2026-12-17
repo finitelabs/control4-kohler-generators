@@ -68,8 +68,7 @@ local COMPANION_DRIVER = "kohler_generator.c4z"
 local REMOVED_SUFFIX = " - REMOVED FROM KOHLER"
 --- The least time between a generator's last read and a Refresh that reads it again, in seconds.
 local REFRESH_MIN_S = 5
---- The generators given a companion, by key, so a companion the integrator deletes isn't added again on its
---- own. Add Generators still adds one.
+--- The generators an earlier version gave a companion, by key: read once, to start lib.companions' record.
 local ADDED_PERSIST_KEY = "GeneratorsAdded"
 --- Settable properties a reset returns to their defaults; the sign-in and update settings are kept.
 --- @type table<string, string>
@@ -136,10 +135,10 @@ local gUnavailableBackoffS = nil
 --- Set once a refresh has listed the account's generators, so Add Generators knows them.
 local gListed = false
 
---- Generators an automatic add left without a companion since start-up, so a failing add isn't tried every
---- poll.
+--- The generators a setup by itself started with since start, so a read that lists no new one starts none, and a
+--- failing add isn't tried every poll.
 --- @type table<string, boolean>
-local gAutoTried = {}
+local gOffered = {}
 
 --- Whether the account is connected, as the Account Connected variable says.
 local gConnected = false
@@ -259,47 +258,28 @@ end
 
 -- ─── Companions ────────────────────────────────────────────────────────────
 
---- @param deviceId integer
---- @return integer|nil
-local function proxyOf(deviceId)
-  return tonumber((tostring(C4:GetProxyDevicesById(deviceId) or "")):match("^(%d+)"))
-end
-
---- Rename the companions of generators that are no longer on the account, so the integrator can
---- find and remove them, and restore the name of one whose generator is back.
-local function markRemovedCompanions()
-  for key, binding in pairs(bindings:getDynamicBindings(NS)) do
-    local listed = gState.generators[key] ~= nil
-    for deviceId in pairs(C4:GetBoundConsumerDevices(C4:GetDeviceID(), binding.bindingId) or {}) do
-      local proxyId = proxyOf(tonumber(deviceId))
-      local name = proxyId and C4:GetDeviceDisplayName(proxyId)
-      local marked = name and name:find(REMOVED_SUFFIX, 1, true) ~= nil
-      if name and not listed and not marked then
-        log:info("Generator %s left the account; renaming %s", key, name)
-        RenameDevice(proxyId, name .. REMOVED_SUFFIX)
-      elseif name and listed and marked then
-        log:info("Generator %s is back on the account; renaming %s", key, name)
-        RenameDevice(proxyId, (name:gsub(REMOVED_SUFFIX:gsub("%p", "%%%0"), "")))
-      end
-    end
-  end
-end
-
---- Give every generator on the account a companion driver: the one it had, a spare in this
---- driver's room, or a new one named after the generator.
+--- Give every generator on the account a companion driver: the one it had, a spare in this driver's room, or a new
+--- one named after the generator. By itself, only generators not set up before get one, so a companion the integrator
+--- deletes stays deleted; Add Generators gives every generator one.
 --- @param auto? boolean Whether this driver started it, not the Add Generators action.
+--- @return boolean started Whether a setup started: not while another runs or before the account is read.
 local function addGenerators(auto)
   if companions.running then
     if not auto then
       log:info("Add Generators is already running")
     end
-    return
+    return false
   end
   if not client:hasSession() or not gListed then
     C4:UpdateProperty("Driver Status", "Sign in before adding generators")
-    return
+    return false
   end
-  markRemovedCompanions()
+  -- A generator no longer on the account has its companion renamed, so the integrator can find and delete it.
+  local gone = {}
+  for key, binding in pairs(bindings:getDynamicBindings(NS)) do
+    gone[binding.bindingId] = gState.generators[key] == nil
+  end
+  companions:markGone(gone, REMOVED_SUFFIX)
   local needs = {}
   for key, identity in pairs(gState.generators) do
     local binding = ensureBinding(identity)
@@ -319,53 +299,50 @@ local function addGenerators(auto)
   end)
   if #needs == 0 then
     C4:UpdateProperty("Driver Status", "The account has no generators")
-    return
+    return false
   end
-  companions
-    :setup(needs, {
-      spares = "room",
-      progress = function(done, total)
-        C4:UpdateProperty("Driver Status", string.format("Adding generator %d of %d...", done, total))
-      end,
-    })
-    :next(function(result)
-      log:info(
-        "Add Generators: %d kept, %d bound again, %d spares, %d added, %d failed",
-        result.kept,
-        result.rebound,
-        result.spares,
-        result.added,
-        result.failed
-      )
-      local added = persist:get(ADDED_PERSIST_KEY, {}) or {}
-      for _, need in ipairs(needs) do
-        handoff(need.key)
-        if next(C4:GetBoundConsumerDevices(C4:GetDeviceID(), need.binding) or {}) ~= nil then
-          added[need.key] = true
-        elseif auto then
-          gAutoTried[need.key] = true
-        end
-      end
-      persist:set(ADDED_PERSIST_KEY, added)
-      if #result.missing > 0 then
-        C4:UpdateProperty("Driver Status", "Load the Kohler Generator driver on the controller first")
-      elseif result.failed > 0 then
-        C4:UpdateProperty("Driver Status", string.format("%d generator(s) got no driver", result.failed))
-      else
-        C4:UpdateProperty("Driver Status", connectedStatus(TableLength(gState.generators)))
-      end
-    end, function(err)
-      log:warn("Add Generators failed: %s", err)
-    end)
+  local options = {
+    spares = "room",
+    progress = function(done, total)
+      C4:UpdateProperty("Driver Status", string.format("Adding generator %d of %d...", done, total))
+    end,
+  }
+  local run = auto and companions:setupNew(needs, options) or companions:setup(needs, options)
+  run:next(function(result)
+    log:info(
+      "Add Generators: %d kept, %d bound again, %d spares, %d added, %d failed",
+      result.kept,
+      result.rebound,
+      result.spares,
+      result.added,
+      result.failed
+    )
+    for _, need in ipairs(needs) do
+      handoff(need.key)
+    end
+    if #result.missing > 0 then
+      C4:UpdateProperty("Driver Status", "Load the Kohler Generator driver on the controller first")
+    elseif result.failed > 0 then
+      C4:UpdateProperty("Driver Status", string.format("%d generator(s) got no driver", result.failed))
+    else
+      C4:UpdateProperty("Driver Status", connectedStatus(TableLength(gState.generators)))
+    end
+  end, function(err)
+    log:warn("Add Generators failed: %s", err)
+  end)
+  return true
 end
 
---- Adds the generators no add has given a companion yet.
+--- Sets up the generators found for the first time, once a read lists one not offered since start. A generator
+--- counts as offered only once a setup started with it, not while another ran.
 local function autoAddGenerators()
-  local added = persist:get(ADDED_PERSIST_KEY, {}) or {}
+  local fresh = false
   for key in pairs(gState.generators) do
-    if not added[key] and not gAutoTried[key] then
-      log:info("Adding the account's generators that have no driver yet")
-      return addGenerators(true)
+    fresh = fresh or not gOffered[key]
+  end
+  if fresh and addGenerators(true) then
+    for key in pairs(gState.generators) do
+      gOffered[key] = true
     end
   end
 end
@@ -916,11 +893,13 @@ function OnDriverLateInit()
     return
   end
   embedded:install()
+  -- The generators an earlier version gave a companion start the record, so the update adds nothing for them.
   local known = {}
   for key in pairs(persist:get(ADDED_PERSIST_KEY, {}) or {}) do
     known[#known + 1] = key
   end
   companions:begin(known)
+  persist:delete(ADDED_PERSIST_KEY)
 
   -- The router runs each handler in its own xpcall and reports its error, so the rest still run.
   for p, _ in pairs(Properties) do
@@ -1236,9 +1215,8 @@ function EC.Reset_Driver(tParams)
     values:update("Account Connected", false, "BOOL")
     gConnected, gWasConnected = false, nil
     companions:reset()
-    persist:set(ADDED_PERSIST_KEY, nil)
     Status.reset()
-    gAutoTried = {}
+    gOffered = {}
     client:setServer(nil)
     for name, value in pairs(RESET_PROPERTY_VALUES) do
       UpdateProperty(name, value, true)
