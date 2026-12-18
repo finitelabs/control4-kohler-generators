@@ -18,14 +18,15 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Removed
 -->
 
-<!-- #ifdef OSS -->
-
-## Unreleased
+## v20261217 - 2026-12-17
 
 ### Fixed
 
 - Fixed a Kohler Generator driver you deleted coming back when a generator was
   added to the account.
+
+<!-- #ifdef OSS -->
+
 - Fixed the Prerelease Update Channel installing an older release when a newer
   beta was out.
 - Fixed Update Drivers going back to an older release after Update Channel was
