@@ -222,11 +222,11 @@ the current version.
 
 Adds a **Kohler Generator** driver for every generator on the account that
 doesn't have one, and binds it. The driver does this on its own after sign-in
-and for each generator added to the account later, so run it only to bring back
-a Kohler Generator driver you removed. Any Kohler Generator drivers in this
-driver's room that aren't bound are used first. Each driver is named after its
-generator, and follows it when it is renamed in the KOHLER app unless that
-driver's **Auto Rename Driver** property is Off.
+and for each generator added to the account later. A Kohler Generator driver you
+delete isn't added back on its own; run Add Generators to bring it back. Any
+Kohler Generator drivers in this driver's room that aren't bound are used first.
+Each driver is named after its generator, and follows it when it is renamed in
+the KOHLER app unless that driver's **Auto Rename Driver** property is Off.
 
 A driver whose generator is no longer on the account is renamed with
 ` - REMOVED FROM KOHLER`; copy any programming from it and delete it. If the
@@ -323,6 +323,8 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 
 ### Fixed
 
+- Fixed a Kohler Generator driver you deleted coming back when a generator was
+  added to the account.
 - Fixed the Prerelease Update Channel installing an older release when a newer
   beta was out.
 - Fixed Update Drivers going back to an older release after Update Channel was

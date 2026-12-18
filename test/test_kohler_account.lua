@@ -320,7 +320,11 @@ T.eq("the refresh leaves it", next(C4:GetBoundConsumerDevices(ME, bindingOf(5800
 addGenerators()
 T.truthy("Add Generators gives it one", next(C4:GetBoundConsumerDevices(ME, bindingOf(58001)) or {}))
 
-T.section("a generator new to the account gets a companion on its own")
+T.section("a generator new to the account gets a companion on its own, and a deleted one doesn't come back with it")
+requests = {}
+local barn = next(C4:GetBoundConsumerDevices(ME, bindingOf(58002)) or {})
+C4:Unbind(barn, constants.GENERATOR_BINDING)
+ShimSetDeviceHidden(barn, true)
 local newcomer = JSON:decode(JSON:encode(cabin))
 newcomer.id = 58004
 newcomer.displayName = "Demo Shop Generator"
@@ -328,9 +332,35 @@ table.insert(homes[2].devices, newcomer)
 EC.Refresh_Generators()
 finishAdds()
 T.truthy("58004 has one", next(C4:GetBoundConsumerDevices(ME, bindingOf(58004)) or {}))
-T.eq("and only it was added", TableLength(C4:GetDevicesByC4iName("kohler_generator.c4z") or {}), 4)
+T.eq("the deleted one gets none", next(C4:GetBoundConsumerDevices(ME, bindingOf(58002)) or {}), nil)
+T.eq("and only the new one was added", TableLength(C4:GetDevicesByC4iName("kohler_generator.c4z") or {}), 3)
+addGenerators()
+T.truthy("Add Generators gives the deleted one a new one", next(C4:GetBoundConsumerDevices(ME, bindingOf(58002)) or {}))
 table.remove(homes[2].devices)
 EC.Refresh_Generators()
+
+T.section("a generator found while a setup runs gets one at the next read")
+do
+  requests = {}
+  local first = JSON:decode(JSON:encode(cabin))
+  first.id, first.displayName = 58006, "Demo Pool Generator"
+  table.insert(homes[2].devices, first)
+  EC.Refresh_Generators()
+  T.truthy("a setup is under way", require("lib.companions").running)
+  local second = JSON:decode(JSON:encode(cabin))
+  second.id, second.displayName = 58007, "Demo Dock Generator"
+  table.insert(homes[2].devices, second)
+  EC.Refresh_Generators()
+  finishAdds()
+  EC.Refresh_Generators()
+  finishAdds()
+  T.truthy("the first gets one", next(C4:GetBoundConsumerDevices(ME, bindingOf(58006)) or {}))
+  T.truthy("so does the one found while it ran", next(C4:GetBoundConsumerDevices(ME, bindingOf(58007)) or {}))
+  table.remove(homes[2].devices)
+  table.remove(homes[2].devices)
+  EC.Refresh_Generators()
+  finishAdds()
+end
 
 T.section("a 429 pauses the poll for the wait it names")
 apiAnswers = { { 429, { message = "Too Many Requests" }, { ["Retry-After"] = "120" } } }
@@ -942,6 +972,12 @@ T.falsy("the password is kept", IsEmpty(Properties["Password"]))
 T.falsy("Automatic Updates is left alone", props["Automatic Updates"])
 held = nil
 
+T.section("after Reset Driver, the next read sets the generators up as on a new install")
+requests = {}
+EC.Reconnect()
+finishAdds()
+T.truthy("58001's companion is connected again", next(C4:GetBoundConsumerDevices(ME, bindingOf(58001)) or {}))
+
 T.section("after a restart, a companion that asks during the sign-in waits for its record")
 EC.Reconnect()
 EC.Add_Generators()
@@ -966,6 +1002,31 @@ T.eq("signed in", props["Login Status"], "Logged In")
 T.eq("Account Connected fires at the start too", events, { "Account Connected" })
 T.truthy("the record follows", proxySends(constants.CMD.UPDATE_GENERATOR)[bindingOf(58001)])
 T.falsy("and still no goOffline", proxySends(constants.CMD.GO_OFFLINE)[bindingOf(58001)])
+
+T.section("an item updated from a version that kept its own list adds nothing for the generators in it")
+do
+  requests = {}
+  local persist = require("lib.persist")
+  persist:delete("CompanionsSetUp")
+  persist:set("GeneratorsAdded", { ["58001"] = true, ["58002"] = true, ["58003"] = true })
+  local cabinCompanion = next(C4:GetBoundConsumerDevices(ME, bindingOf(58003)) or {})
+  C4:Unbind(cabinCompanion, constants.GENERATOR_BINDING)
+  ShimSetDeviceHidden(cabinCompanion, true)
+  ShimRestartDirector()
+  dofile(DRIVER)
+  OnDriverInit()
+  ShimLateInit()
+  EC.Refresh_Generators()
+  finishAdds()
+  T.eq(
+    "a generator in the old list, its companion deleted, gets none",
+    next(C4:GetBoundConsumerDevices(ME, bindingOf(58003)) or {}),
+    nil
+  )
+  T.eq("the old list is gone", persist:get("GeneratorsAdded"), nil)
+  addGenerators()
+  T.truthy("Add Generators still gives it one", next(C4:GetBoundConsumerDevices(ME, bindingOf(58003)) or {}))
+end
 
 local function restart()
   ShimRestartDirector()
