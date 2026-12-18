@@ -319,7 +319,7 @@ Template for a new release entry (copy below the heading, fill in, uncomment):
 - Removed
 -->
 
-## Unreleased
+## v20261217 - 2026-12-17
 
 ### Fixed
 
