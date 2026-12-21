@@ -119,7 +119,7 @@ has no value.
 
 1. Extract and
    [install](https://www.control4.com/help/c4/software/cpro/dealer-composer-help/content/composerpro_userguide/adding_drivers_manually.htm)
-   all `.c4z` files.
+   `kohler_generators.c4z`. The **Kohler Generator** driver comes with it.
 
 1. Use the "Search" tab to find the "Kohler Generators" driver and add it to
    your project.

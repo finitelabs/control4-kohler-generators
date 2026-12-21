@@ -97,9 +97,10 @@ has no value.
 ## Adding the Driver
 
 The **Kohler Generators** driver adds and binds one of these drivers per
-generator after it signs in. To add one yourself, add the "Kohler Generator"
-driver and bind its `Kohler Generator` connection to a generator connection on
-the account driver in the "Connections" tab.
+generator after it signs in. To add one yourself, install `kohler_generator.c4z`
+from the same download as the account driver, add the "Kohler Generator" driver
+and bind its `Kohler Generator` connection to a generator connection on the
+account driver in the "Connections" tab.
 
 ## Driver Properties
 
