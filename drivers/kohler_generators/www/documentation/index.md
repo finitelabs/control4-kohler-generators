@@ -159,7 +159,7 @@ for setting it up.
 
 1. Extract and
    [install](https://www.control4.com/help/c4/software/cpro/dealer-composer-help/content/composerpro_userguide/adding_drivers_manually.htm)
-   all `.c4z` files.
+   `kohler_generators.c4z`. The **Kohler Generator** driver comes with it.
 
 1. Use the "Search" tab to find the "Kohler Generators" driver and add it to
    your project.
@@ -183,7 +183,7 @@ for setting it up.
 
 1. Extract and
    [install](https://www.control4.com/help/c4/software/cpro/dealer-composer-help/content/composerpro_userguide/adding_drivers_manually.htm)
-   all `.c4z` files.
+   `kohler_generators.c4z`. The **Kohler Generator** driver comes with it.
 
 1. Use the "Search" tab to find the "Kohler Generators" driver and add it to
    your project.
@@ -202,10 +202,10 @@ for setting it up.
    account in its own room, binds it, and names it after the generator. A
    generator added to the account later gets its driver the same way.
 
-You can also add the "Kohler Generator" drivers yourself and bind each one to a
-generator connection on the "Kohler Generators" driver in the "Connections" tab;
-Add Generators then uses any unbound ones in this driver's room before adding
-new drivers.
+You can also install `kohler_generator.c4z`, add the "Kohler Generator" drivers
+yourself and bind each one to a generator connection on the "Kohler Generators"
+driver in the "Connections" tab; Add Generators then uses any unbound ones in
+this driver's room before adding new drivers.
 
 Each companion driver includes its own documentation accessible from within
 Composer Pro. Refer to the **Kohler Generator** driver documentation for its
